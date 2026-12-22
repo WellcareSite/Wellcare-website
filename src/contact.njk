@@ -115,10 +115,62 @@ permalink: /contact/
 </section>
 
 <script>
-  if (new URLSearchParams(window.location.search).get('submitted') === 'true') {
-    document.getElementById('thank-you-banner').style.display = 'block';
-    document.getElementById('contact-form').style.display = 'none';
-    document.getElementById('form-heading').style.display = 'none';
-    document.getElementById('thank-you-banner').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
+  (function () {
+    var form = document.getElementById('contact-form');
+    var banner = document.getElementById('thank-you-banner');
+    var heading = document.getElementById('form-heading');
+    var PHONE = '{{ settings.phone }}';
+    var TEL = 'tel:{{ settings.phone | replace("(", "") | replace(")", "") | replace(" ", "") | replace("-", "") }}';
+    var FALLBACK_EMAIL = 'intake@wellcareco.com';
+
+    function showThanks() {
+      banner.style.display = 'block';
+      form.style.display = 'none';
+      heading.style.display = 'none';
+      banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    if (new URLSearchParams(window.location.search).get('submitted') === 'true') showThanks();
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (form._honey && form._honey.value) return;
+      var btn = form.querySelector('.btn-submit');
+      var old = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = 'Sending…';
+      var err = document.getElementById('form-error');
+      if (err) err.remove();
+
+      var data = {};
+      new FormData(form).forEach(function (v, k) { data[k] = v; });
+
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 30000);
+
+      fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(data),
+        signal: ctrl.signal
+      })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status); }); })
+        .then(function () { clearTimeout(timer); showThanks(); })
+        .catch(function () {
+          clearTimeout(timer);
+          btn.disabled = false;
+          btn.innerHTML = old;
+          var body = 'Name: ' + (data.name || '') + '\nEmail: ' + (data.email || '') + '\nPhone: ' + (data.phone || '') + '\nService: ' + (data.service || '') + '\n\n' + (data.message || '');
+          var mail = 'mailto:' + FALLBACK_EMAIL + '?subject=' + encodeURIComponent('Website inquiry from ' + (data.name || 'a family')) + '&body=' + encodeURIComponent(body);
+          var box = document.createElement('div');
+          box.id = 'form-error';
+          box.style.cssText = 'background:#fff3e0;border:2px solid #ffb74d;border-radius:12px;padding:1.25rem;margin-top:1rem;';
+          box.innerHTML = '<strong>Sorry — our form is having trouble right now.</strong><br>Please reach us directly so we don\'t miss you:' +
+            '<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:.75rem;">' +
+            '<a href="' + mail + '" class="btn-submit" style="text-decoration:none;display:inline-block;">✉ Email Your Message</a>' +
+            '<a href="' + TEL + '" class="btn-submit" style="text-decoration:none;display:inline-block;">📞 Call ' + PHONE + '</a></div>';
+          form.appendChild(box);
+        });
+    });
+  })();
 </script>

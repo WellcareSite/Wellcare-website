@@ -55,11 +55,12 @@ permalink: /contact/
         </div>
 
         <h2 id="form-heading">Send Us a Message</h2>
-        <form class="contact-form" name="contact" method="POST" action="https://formsubmit.co/intake@wellcareco.com" id="contact-form">
-          <input type="hidden" name="_subject" value="New Contact Form Submission — WellCare Website">
-          <input type="hidden" name="_captcha" value="false">
-          <input type="hidden" name="_next" value="https://www.wellcareco.com/contact/?submitted=true">
-          <input type="text" name="_honey" style="display:none">
+        <form class="contact-form" name="contact" method="POST" action="https://api.web3forms.com/submit" id="contact-form">
+          <input type="hidden" name="access_key" value="096a5db1-d458-4aeb-829f-6d9ee61c6110">
+          <input type="hidden" name="subject" value="New Contact Form Submission — WellCare Website">
+          <input type="hidden" name="from_name" value="WellCare Website">
+          <input type="hidden" name="redirect" value="https://www.wellcareco.com/contact/?submitted=true">
+          <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
           <div class="form-group">
             <label for="name">Full Name</label>
             <input type="text" id="name" name="name" required>
@@ -134,7 +135,7 @@ permalink: /contact/
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (form._honey && form._honey.value) return;
+      if (form.botcheck && form.botcheck.checked) return;
       var btn = form.querySelector('.btn-submit');
       var old = btn.innerHTML;
       btn.disabled = true;
@@ -142,13 +143,13 @@ permalink: /contact/
       var err = document.getElementById('form-error');
       if (err) err.remove();
 
-      var data = {};
-      new FormData(form).forEach(function (v, k) { data[k] = v; });
+      var data = {}; /* Web3Forms */
+      new FormData(form).forEach(function (v, k) { if (k !== 'redirect' && k !== 'botcheck') data[k] = v; });
 
       var ctrl = new AbortController();
       var timer = setTimeout(function () { ctrl.abort(); }, 30000);
 
-      fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
+      fetch(form.action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(data),

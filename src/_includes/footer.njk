@@ -41,7 +41,7 @@
         <p>
           📞 <a href="tel:{{ settings.phone | replace('(', '') | replace(')', '') | replace(' ', '') | replace('-', '') }}">{{ settings.phone }}</a><br>
           ✉ <a href="mailto:{{ settings.email }}">{{ settings.email }}</a><br>
-          💬 <a href="#" class="footer-text-us" onclick="document.querySelector('.weave-text-connect-button')?.click(); return false;">Text Us</a>
+          💬 <a href="sms:{{ settings.phone | replace('(', '') | replace(')', '') | replace(' ', '') | replace('-', '') }}" class="footer-text-us" onclick="var w=document.getElementById('iframe-weave-widget-container');if(!w)return true;w.classList.add('weave-widget-fadeIn');try{w.contentWindow.postMessage('widgetOpened','*');document.getElementById('iframe-weave-widget-button').contentWindow.postMessage('widgetOpened','*');}catch(e){}return false;">Text Us</a>
         </p>
       </div>
     </div>
